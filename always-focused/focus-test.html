@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fokus-Test</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+    .status { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+    .status div { flex: 1 1 200px; padding: 1rem; border-radius: 6px; color: #fff; background: #b3261e; }
+    .status div.ok { background: #1b7f3b; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #ccc; }
+    td:first-child { font-family: monospace; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <h1>Fokus-Test</h1>
+  <p>Wechsle den Tab, minimiere das Fenster oder klicke in ein anderes Programm.</p>
+
+  <div class="status">
+    <div id="focus"></div>
+    <div id="visibility"></div>
+  </div>
+
+  <button id="clear" type="button">Protokoll leeren</button>
+
+  <table>
+    <thead><tr><th>Zeit</th><th>Event</th><th>Bedeutung</th></tr></thead>
+    <tbody id="log"></tbody>
+  </table>
+
+  <script>
+    const focusBox = document.getElementById('focus');
+    const visibilityBox = document.getElementById('visibility');
+    const logBody = document.getElementById('log');
+
+    function updateStatus() {
+      const focused = document.hasFocus();
+      const visible = document.visibilityState === 'visible';
+      focusBox.textContent = focused ? 'Fenster hat den Fokus' : 'Fenster hat keinen Fokus';
+      focusBox.classList.toggle('ok', focused);
+      visibilityBox.textContent = visible ? 'Tab ist sichtbar' : 'Tab ist nicht sichtbar';
+      visibilityBox.classList.toggle('ok', visible);
+    }
+
+    function log(eventName, meaning) {
+      const time = new Date().toLocaleTimeString('de-DE', { fractionalSecondDigits: 3, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const row = logBody.insertRow(0);
+      [time, eventName, meaning].forEach(text => { row.insertCell().textContent = text; });
+      console.log(time, eventName, meaning);
+      updateStatus();
+    }
+
+    // Fires when the window loses/gains keyboard focus, even if the page stays visible
+    window.addEventListener('blur', () => log('blur', 'Fokus verloren'));
+    window.addEventListener('focus', () => log('focus', 'Fokus erhalten'));
+
+    // Fires when the tab is switched or the window is minimized/restored
+    document.addEventListener('visibilitychange', () => {
+      const hidden = document.visibilityState === 'hidden';
+      log('visibilitychange', hidden ? 'Tab deaktiviert / nicht sichtbar' : 'Tab aktiviert / sichtbar');
+    });
+
+    // Chromium only: a background tab is suspended/resumed by the browser
+    document.addEventListener('freeze', () => log('freeze', 'Tab vom Browser eingefroren'));
+    document.addEventListener('resume', () => log('resume', 'Tab wieder fortgesetzt'));
+
+    document.getElementById('clear').addEventListener('click', () => logBody.replaceChildren());
+
+    updateStatus();
+  </script>
+  
+  <h2 style="margin-top:333px;">install 'always-focused.js' in chrome:</h2>
+  <ol>
+  <li>chrome://extensions/
+  <li>activate developer mode
+  <li>load unpacked extension > choose your dir containing the script and manifest.json
+  <li>activate allow url access in settings of the extension
+  </ol>
+</body>
+</html>
